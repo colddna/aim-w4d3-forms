@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Registration</title>
+  <style>
+    :root {
+      --bg: #0F0D0E;
+      --surface: #1A1718;
+      --surface-2: #231F20;
+      --text: #F9F4DA;
+      --muted: rgba(249, 244, 218, 0.65);
+      --amber: #FCBA28;
+      --green: #0BA95B;
+      --pink: #F38BA3;
+      --border: rgba(249, 244, 218, 0.18);
+      --radius: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      padding: clamp(1rem, 4vw, 3rem) 1rem;
+    }
+
+    main {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: clamp(1.75rem, 5vw, 2.25rem);
+      letter-spacing: -0.02em;
+    }
+
+    h1 span { color: var(--amber); }
+
+    .subtitle {
+      margin: 0 0 2rem;
+      color: var(--muted);
+    }
+
+    form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--amber);
+      border-radius: var(--radius);
+      padding: clamp(1.25rem, 4vw, 2rem);
+    }
+
+    .field { margin-bottom: 1.25rem; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    .req { color: var(--amber); }
+    .optional { color: var(--muted); font-weight: 400; font-size: 0.85rem; }
+
+    input, textarea {
+      width: 100%;
+      padding: 0.7rem 0.85rem;
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input::placeholder, textarea::placeholder { color: rgba(249, 244, 218, 0.35); }
+
+    /* Make the native date picker icon visible on a dark background */
+    input[type="date"] { color-scheme: dark; }
+
+    textarea { resize: vertical; min-height: 90px; }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(252, 186, 40, 0.25);
+    }
+
+    .field.valid input,
+    .field.valid textarea { border-color: var(--green); }
+    .field.valid input:focus,
+    .field.valid textarea:focus { box-shadow: 0 0 0 3px rgba(11, 169, 91, 0.25); }
+
+    .field.invalid input,
+    .field.invalid textarea { border-color: var(--pink); }
+    .field.invalid input:focus,
+    .field.invalid textarea:focus { box-shadow: 0 0 0 3px rgba(243, 139, 163, 0.25); }
+
+    .error {
+      display: block;
+      min-height: 1.3em;
+      margin-top: 0.35rem;
+      font-size: 0.85rem;
+      color: var(--pink);
+    }
+
+    .error:not(:empty)::before { content: "⚠ "; }
+
+    .hint {
+      display: block;
+      margin-top: 0.35rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    button {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      font: inherit;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--bg);
+      background: var(--amber);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    button:hover { filter: brightness(1.08); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible {
+      outline: 3px solid var(--text);
+      outline-offset: 3px;
+    }
+
+    .form-status {
+      margin: 1rem 0 0;
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--pink);
+      min-height: 1.3em;
+    }
+
+    /* Confirmation card */
+    .confirmation {
+      margin-top: 2rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--green);
+      border-radius: var(--radius);
+      padding: clamp(1.25rem, 4vw, 2rem);
+      animation: rise 0.35s ease-out;
+    }
+
+    .confirmation[hidden] { display: none; }
+
+    .confirmation h2 {
+      margin: 0 0 0.25rem;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .check {
+      display: inline-grid;
+      place-items: center;
+      width: 1.8rem;
+      height: 1.8rem;
+      border-radius: 50%;
+      background: var(--green);
+      color: var(--bg);
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .confirmation .lead { margin: 0 0 1.25rem; color: var(--muted); }
+
+    .confirmation dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 0.6rem 1.25rem;
+    }
+
+    .confirmation dt {
+      color: var(--amber);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .confirmation dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+
+    /* Saved registrations list */
+    .registrations {
+      margin-top: 2rem;
+    }
+
+    .registrations-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .registrations h2 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+
+    .registrations-count {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .registration-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .registration-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--amber);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+    }
+
+    .registration-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .registration-name {
+      margin: 0;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .registration-email {
+      margin: 0 0 0.35rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      overflow-wrap: anywhere;
+    }
+
+    .registration-meta {
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+      font-size: 0.9rem;
+    }
+
+    .registration-meta span { white-space: nowrap; }
+    .registration-meta strong { color: var(--amber); font-weight: 600; }
+
+    .registration-item.editing {
+      background: var(--surface-2);
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(252, 186, 40, 0.2);
+    }
+
+    .registration-time {
+      margin: 0.35rem 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .registration-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    /* Small outline buttons (Edit, Delete, Export, Clear all, Cancel) */
+    button.btn-small {
+      width: auto;
+      flex-shrink: 0;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--btn-color);
+      background: transparent;
+      border: 2px solid var(--btn-color);
+    }
+
+    button.btn-small:hover {
+      filter: none;
+      color: var(--bg);
+      background: var(--btn-color);
+    }
+
+    button.btn-small:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      color: var(--btn-color);
+      background: transparent;
+    }
+
+    .btn-edit { --btn-color: var(--amber); }
+    .btn-delete { --btn-color: var(--pink); }
+
+    .registrations-toolbar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .registrations-toolbar input { flex: 1; min-width: 0; }
+    .registrations-toolbar[hidden] { display: none; }
+
+    .edit-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding: 0.75rem 1rem;
+      background: rgba(252, 186, 40, 0.12);
+      border: 1px solid rgba(252, 186, 40, 0.4);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    .edit-banner strong { color: var(--amber); overflow-wrap: anywhere; }
+    .edit-banner[hidden] { display: none; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .empty-state {
+      margin: 0;
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .empty-state[hidden],
+    .registration-list[hidden] { display: none; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      .row { grid-template-columns: 1fr; gap: 0; }
+      .confirmation dl { grid-template-columns: 1fr; gap: 0.15rem; }
+      .confirmation dd { margin-bottom: 0.6rem; }
+      .registration-item { flex-direction: column; align-items: stretch; }
+      .registrations-toolbar { flex-wrap: wrap; }
+      .registrations-toolbar input { flex-basis: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Event <span>Registration</span></h1>
+    <p class="subtitle">Reserve your spot. Fields marked <span class="req">*</span> are required.</p>
+
+    <form id="registration-form" novalidate>
+      <div class="edit-banner" id="edit-banner" hidden>
+        <span>Editing registration for <strong id="edit-banner-name"></strong></span>
+        <button type="button" class="btn-small btn-edit" id="cancel-edit">Cancel</button>
+      </div>
+
+      <div class="field">
+        <label for="fullName">Full name <span class="req">*</span></label>
+        <input type="text" id="fullName" name="fullName" autocomplete="name"
+               placeholder="Jane Doe" aria-describedby="fullName-error">
+        <span class="error" id="fullName-error" aria-live="polite"></span>
+      </div>
+
+      <div class="field">
+        <label for="email">Email <span class="req">*</span></label>
+        <input type="email" id="email" name="email" autocomplete="email"
+               placeholder="jane@example.com" aria-describedby="email-error">
+        <span class="error" id="email-error" aria-live="polite"></span>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="eventDate">Event date <span class="req">*</span></label>
+          <input type="date" id="eventDate" name="eventDate" aria-describedby="eventDate-error">
+          <span class="error" id="eventDate-error" aria-live="polite"></span>
+        </div>
+
+        <div class="field">
+          <label for="guests">Number of guests <span class="req">*</span></label>
+          <input type="number" id="guests" name="guests" min="1" max="10" step="1"
+                 inputmode="numeric" placeholder="1–10" aria-describedby="guests-error">
+          <span class="error" id="guests-error" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="dietary">Dietary restrictions <span class="optional">(optional)</span></label>
+        <textarea id="dietary" name="dietary" maxlength="500"
+                  placeholder="e.g. vegetarian, nut allergy" aria-describedby="dietary-hint"></textarea>
+        <span class="hint" id="dietary-hint">Max 500 characters.</span>
+      </div>
+
+      <button type="submit">Register</button>
+      <p class="form-status" id="form-status" role="alert"></p>
+    </form>
+
+    <section class="confirmation" id="confirmation" hidden aria-live="polite">
+      <h2><span class="check" aria-hidden="true">✓</span> <span id="confirmation-title">You're registered!</span></h2>
+      <p class="lead" id="confirmation-lead">Here's a summary of your registration.</p>
+      <dl id="confirmation-details"></dl>
+    </section>
+
+    <section class="registrations" aria-labelledby="registrations-title">
+      <div class="registrations-header">
+        <h2 id="registrations-title" tabindex="-1">Saved registrations</h2>
+        <span class="registrations-count" id="registrations-count"></span>
+      </div>
+      <div class="registrations-toolbar" id="registrations-toolbar">
+        <label for="search" class="visually-hidden">Search registrations</label>
+        <input type="search" id="search" placeholder="Search by name, email or date…" autocomplete="off">
+        <button type="button" class="btn-small btn-edit" id="export-btn">Export JSON</button>
+        <button type="button" class="btn-small btn-delete" id="clear-all-btn">Clear all</button>
+      </div>
+      <ul class="registration-list" id="registration-list"></ul>
+      <p class="empty-state" id="empty-state">No registrations yet</p>
+      <p class="visually-hidden" id="list-status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById('registration-form');
+      const statusEl = document.getElementById('form-status');
+      const confirmation = document.getElementById('confirmation');
+      const details = document.getElementById('confirmation-details');
+
+      // Today's date as YYYY-MM-DD in local time (used for min and validation)
+      const now = new Date();
+      const today = [
+        now.getFullYear(),
+        String(now.getMonth() + 1).padStart(2, '0'),
+        String(now.getDate()).padStart(2, '0')
+      ].join('-');
+      form.eventDate.min = today;
+
+      // Local part: allowed characters, no leading/trailing/double dots.
+      // Domain: labels of letters/digits/hyphens (not at the edges), TLD of 2+ letters.
+      const EMAIL_RE = /^(?!\.)(?!.*\.\.)[a-z0-9._%+'-]+(?<!\.)@(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i;
+
+      // Placeholder and throwaway inbox domains that are never a real user's address
+      const BLOCKED_DOMAINS = new Set([
+        'example.com', 'example.org', 'example.net', 'test.com', 'test.org', 'domain.com',
+        'mailinator.com', 'yopmail.com', '10minutemail.com', 'guerrillamail.com',
+        'tempmail.com', 'temp-mail.org', 'trashmail.com', 'sharklasers.com',
+        'fakeinbox.com', 'throwawaymail.com', 'dispostable.com', 'maildrop.cc'
+      ]);
+
+      // Common misspellings of popular providers -> suggestion
+      const DOMAIN_TYPOS = {
+        'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com',
+        'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com',
+        'gmaill.com': 'gmail.com', 'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com',
+        'yahoo.co': 'yahoo.com', 'yahoo.con': 'yahoo.com', 'hotmial.com': 'hotmail.com',
+        'hotmal.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'outlok.com': 'outlook.com',
+        'outlook.co': 'outlook.com', 'iclod.com': 'icloud.com', 'icloud.co': 'icloud.com'
+      };
+
+      // Asks a public DNS-over-HTTPS resolver whether the domain has mail (MX) servers.
+      // Returns 'ok', 'none' (domain missing or doesn't accept mail) or 'unknown' (lookup failed).
+      const mxCache = new Map();
+      async function lookupMx(domain) {
+        if (mxCache.has(domain)) return mxCache.get(domain);
+        const controller = new AbortController();
+        const timer = setTimeout(function () { controller.abort(); }, 5000);
+        let result = 'unknown';
+        try {
+          const res = await fetch(
+            'https://cloudflare-dns.com/dns-query?type=MX&name=' + encodeURIComponent(domain),
+            { headers: { Accept: 'application/dns-json' }, signal: controller.signal }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const mx = (data.Answer || []).filter(function (r) { return r.type === 15; });
+            // Status 3 = domain doesn't exist; "0 ." is a null MX (explicitly no mail)
+            const usable = mx.some(function (r) { return !/^\d+\s+\.$/.test(r.data.trim()); });
+            result = data.Status === 0 && usable ? 'ok' : 'none';
+          }
+        } catch (e) {
+          result = 'unknown'; // offline / blocked: don't stop the user over our own failure
+        } finally {
+          clearTimeout(timer);
+        }
+        if (result !== 'unknown') mxCache.set(domain, result);
+        return result;
+      }
+
+      // Each validator returns an error message, or '' when valid.
+      const validators = {
+        fullName(value) {
+          const v = value.trim();
+          if (!v) return 'Full name is required.';
+          if (v.length < 2) return 'Name must be at least 2 characters.';
+          return '';
+        },
+        email(value) {
+          const v = value.trim();
+          if (!v) return 'Email is required.';
+          if (!EMAIL_RE.test(v)) return 'Enter a valid email address (e.g. name@gmail.com).';
+          const domain = v.split('@')[1].toLowerCase();
+          if (DOMAIN_TYPOS[domain]) return 'Did you mean @' + DOMAIN_TYPOS[domain] + '?';
+          if (BLOCKED_DOMAINS.has(domain)) return 'Please use your real email address, not a placeholder or temporary one.';
+          return '';
+        },
+        eventDate(value) {
+          if (!value) return 'Please choose an event date.';
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || isNaN(new Date(value + 'T00:00').getTime())) {
+            return 'Enter a valid date.';
+          }
+          if (value < today) return 'Event date cannot be in the past.';
+          return '';
+        },
+        guests(value) {
+          const v = value.trim();
+          if (!v) return 'Number of guests is required.';
+          const n = Number(v);
+          if (!Number.isInteger(n)) return 'Number of guests must be a whole number.';
+          if (n < 1 || n > 10) return 'Number of guests must be between 1 and 10.';
+          return '';
+        }
+      };
+
+      function validateField(name) {
+        const input = form.elements[name];
+        // type="number" reports '' for unparseable input; badInput lets us tell it apart from empty
+        let message = validators[name](input.value);
+        if (name === 'guests' && input.validity.badInput) {
+          message = 'Number of guests must be a number.';
+        }
+        return setFieldState(name, message);
+      }
+
+      function setFieldState(name, message) {
+        const input = form.elements[name];
+        const field = input.closest('.field');
+        const errorEl = document.getElementById(name + '-error');
+        errorEl.textContent = message;
+        field.classList.toggle('invalid', !!message);
+        field.classList.toggle('valid', !message);
+        input.setAttribute('aria-invalid', message ? 'true' : 'false');
+        return !message;
+      }
+
+      // Format checks first, then confirm the domain can actually receive email.
+      async function validateEmailFully() {
+        if (!validateField('email')) return false;
+        const value = form.email.value.trim().toLowerCase();
+        const domain = value.split('@')[1];
+        const result = await lookupMx(domain);
+        // Ignore stale results if the user kept typing while we waited
+        if (form.email.value.trim().toLowerCase() !== value) return validateField('email') && result !== 'none';
+        if (result === 'none') {
+          return setFieldState('email', '"' + domain + '" doesn\'t receive email. Check for typos.');
+        }
+        return true;
+      }
+
+      // Live feedback: validate on blur, then on every input once a field has been touched.
+      // The network domain check runs on blur/submit only, not on every keystroke.
+      Object.keys(validators).forEach(function (name) {
+        const input = form.elements[name];
+        input.addEventListener('blur', function () {
+          input.dataset.touched = 'true';
+          if (name === 'email') validateEmailFully();
+          else validateField(name);
+        });
+        input.addEventListener('input', function () {
+          if (input.dataset.touched) validateField(name);
+        });
+      });
+
+      function formatDate(iso) {
+        const d = new Date(iso + 'T00:00');
+        return d.toLocaleDateString(undefined, {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        });
+      }
+
+      function addRow(label, value) {
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = label;
+        dd.textContent = value; // textContent avoids injecting user HTML
+        details.append(dt, dd);
+      }
+
+      // ---- Saved registrations (localStorage) ----
+      const STORAGE_KEY = 'registrations';
+      const list = document.getElementById('registration-list');
+      const emptyState = document.getElementById('empty-state');
+      const countEl = document.getElementById('registrations-count');
+      const listTitle = document.getElementById('registrations-title');
+
+      function loadRegistrations() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          // Missing key gives null; anything that isn't an array is treated as empty
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return []; // corrupt JSON or storage blocked
+        }
+      }
+
+      function saveRegistrations(entries) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+          return true;
+        } catch (e) {
+          return false; // storage full or disabled (e.g. some private modes)
+        }
+      }
+
+      function makeId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const toolbar = document.getElementById('registrations-toolbar');
+      const searchInput = document.getElementById('search');
+      const exportBtn = document.getElementById('export-btn');
+      const clearAllBtn = document.getElementById('clear-all-btn');
+      const listStatus = document.getElementById('list-status');
+      const editBanner = document.getElementById('edit-banner');
+      const editBannerName = document.getElementById('edit-banner-name');
+      const cancelEditBtn = document.getElementById('cancel-edit');
+      const confirmTitle = document.getElementById('confirmation-title');
+      const confirmLead = document.getElementById('confirmation-lead');
+
+      // id of the saved entry currently loaded into the form, or null when adding a new one
+      let editingId = null;
+
+      function submitLabel() {
+        return editingId ? 'Save changes' : 'Register';
+      }
+
+      // Screen-reader announcement for list actions (delete, clear, cancel)
+      function announce(message) {
+        listStatus.textContent = message;
+      }
+
+      // ---- Relative timestamps ("5 minutes ago") ----
+      const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+      const TIME_UNITS = [
+        ['year', 31536000], ['month', 2592000], ['week', 604800],
+        ['day', 86400], ['hour', 3600], ['minute', 60]
+      ];
+
+      function timeAgo(timestamp) {
+        const seconds = (timestamp - Date.now()) / 1000; // negative = in the past
+        const abs = Math.abs(seconds);
+        if (abs < 45) return 'just now';
+        for (const [unit, size] of TIME_UNITS) {
+          // trunc so 90 minutes reads "1 hour ago", not "2 hours ago"
+          if (abs >= size) return rtf.format(Math.trunc(seconds / size), unit);
+        }
+        return rtf.format(Math.sign(seconds), 'minute');
+      }
+
+      function timeElement(label, timestamp) {
+        const t = document.createElement('time');
+        t.dateTime = new Date(timestamp).toISOString();
+        t.title = new Date(timestamp).toLocaleString(); // exact time on hover
+        t.dataset.ts = timestamp;
+        t.dataset.label = label;
+        t.textContent = label + ' ' + timeAgo(timestamp);
+        return t;
+      }
+
+      // Keep "X ago" text current without re-rendering (which would steal focus)
+      setInterval(function () {
+        list.querySelectorAll('time[data-ts]').forEach(function (t) {
+          t.textContent = t.dataset.label + ' ' + timeAgo(Number(t.dataset.ts));
+        });
+      }, 30000);
+
+      // ---- Rendering ----
+      function metaItem(label, value) {
+        const span = document.createElement('span');
+        const strong = document.createElement('strong');
+        strong.textContent = label + ':';
+        span.append(strong, ' ' + value);
+        return span;
+      }
+
+      function actionButton(action, label, className, entry) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-small ' + className;
+        btn.dataset.action = action;
+        btn.dataset.id = entry.id;
+        btn.textContent = label;
+        btn.setAttribute('aria-label', label + ' registration for ' + entry.name);
+        return btn;
+      }
+
+      function buildItem(entry) {
+        const li = document.createElement('li');
+        li.className = 'registration-item';
+        if (entry.id === editingId) li.classList.add('editing');
+
+        const info = document.createElement('div');
+        info.className = 'registration-info';
+
+        const name = document.createElement('p');
+        name.className = 'registration-name';
+        name.textContent = entry.name;
+
+        const email = document.createElement('p');
+        email.className = 'registration-email';
+        email.textContent = entry.email;
+
+        const meta = document.createElement('p');
+        meta.className = 'registration-meta';
+        meta.append(
+          metaItem('Date', entry.date ? formatDate(entry.date) : '—'),
+          metaItem('Guests', String(entry.guests))
+        );
+
+        info.append(name, email, meta);
+
+        // Entries saved before timestamps existed have no createdAt; show nothing for them
+        if (entry.createdAt || entry.updatedAt) {
+          const times = document.createElement('p');
+          times.className = 'registration-time';
+          if (entry.createdAt) times.append(timeElement('Added', entry.createdAt));
+          if (entry.createdAt && entry.updatedAt) times.append(' · ');
+          if (entry.updatedAt) times.append(timeElement('Edited', entry.updatedAt));
+          info.append(times);
+        }
+
+        const actions = document.createElement('div');
+        actions.className = 'registration-actions';
+        actions.append(
+          actionButton('edit', 'Edit', 'btn-edit', entry),
+          actionButton('delete', 'Delete', 'btn-delete', entry)
+        );
+
+        li.append(info, actions);
+        return li;
+      }
+
+      function matchesSearch(entry, query) {
+        if (!query) return true;
+        const text = [
+          entry.name, entry.email, entry.date, entry.date ? formatDate(entry.date) : ''
+        ].join(' ').toLowerCase();
+        return text.includes(query);
+      }
+
+      function renderRegistrations() {
+        const entries = loadRegistrations();
+        const rawQuery = searchInput.value.trim();
+        const query = rawQuery.toLowerCase();
+        const visible = entries.filter(function (entry) { return matchesSearch(entry, query); });
+
+        list.replaceChildren.apply(list, visible.map(buildItem));
+
+        toolbar.hidden = entries.length === 0;
+        list.hidden = visible.length === 0;
+        emptyState.hidden = visible.length > 0;
+        emptyState.textContent = entries.length === 0
+          ? 'No registrations yet'
+          : 'No registrations match "' + rawQuery + '"';
+
+        const noun = entries.length === 1 ? ' entry' : ' entries';
+        countEl.textContent = entries.length === 0 ? ''
+          : (query ? visible.length + ' of ' + entries.length : entries.length) + noun;
+      }
+
+      // ---- Edit mode ----
+      function clearFieldStates() {
+        Object.keys(validators).forEach(function (name) {
+          const input = form.elements[name];
+          input.closest('.field').classList.remove('valid', 'invalid');
+          input.removeAttribute('aria-invalid');
+          delete input.dataset.touched;
+          document.getElementById(name + '-error').textContent = '';
+        });
+      }
+
+      function enterEditMode(entry) {
+        editingId = entry.id;
+        form.fullName.value = entry.name || '';
+        form.email.value = entry.email || '';
+        form.eventDate.value = entry.date || '';
+        form.guests.value = entry.guests != null ? String(entry.guests) : '';
+        form.dietary.value = entry.dietary || '';
+        clearFieldStates();
+        statusEl.textContent = '';
+        confirmation.hidden = true;
+
+        editBannerName.textContent = entry.name;
+        editBanner.hidden = false;
+        submitBtn.textContent = submitLabel();
+        renderRegistrations(); // highlights the entry being edited
+
+        form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        form.fullName.focus({ preventScroll: true });
+      }
+
+      function exitEditMode() {
+        editingId = null;
+        editBanner.hidden = true;
+        submitBtn.textContent = submitLabel();
+        form.reset();
+        clearFieldStates();
+        statusEl.textContent = '';
+        renderRegistrations();
+      }
+
+      cancelEditBtn.addEventListener('click', function () {
+        exitEditMode();
+        announce('Edit cancelled.');
+        form.fullName.focus();
+      });
+
+      // One listener handles every Edit/Delete button, including ones rendered later
+      list.addEventListener('click', function (event) {
+        const btn = event.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+
+        if (btn.dataset.action === 'edit') {
+          const entry = loadRegistrations().find(function (e) { return e.id === id; });
+          if (entry) enterEditMode(entry);
+          return;
+        }
+
+        if (btn.dataset.action === 'delete') {
+          saveRegistrations(loadRegistrations().filter(function (e) { return e.id !== id; }));
+          if (id === editingId) exitEditMode();
+          renderRegistrations();
+          announce('Registration deleted.');
+          // The clicked button is gone; keep keyboard focus in the section
+          listTitle.focus();
+        }
+      });
+
+      // ---- Search, export, clear all ----
+      searchInput.addEventListener('input', renderRegistrations);
+
+      exportBtn.addEventListener('click', function () {
+        const entries = loadRegistrations();
+        if (!entries.length) return;
+        const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const d = new Date();
+        const stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0');
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'registrations-' + stamp + '.json';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+        announce('Exported ' + entries.length + ' registration' + (entries.length === 1 ? '' : 's') + '.');
+      });
+
+      clearAllBtn.addEventListener('click', function () {
+        const count = loadRegistrations().length;
+        if (!count) return;
+        const ok = window.confirm(
+          'Delete all ' + count + ' saved registration' + (count === 1 ? '' : 's') +
+          '? This cannot be undone.'
+        );
+        if (!ok) return;
+        saveRegistrations([]);
+        if (editingId) exitEditMode();
+        searchInput.value = '';
+        renderRegistrations();
+        announce('All registrations cleared.');
+        listTitle.focus();
+      });
+
+      renderRegistrations();
+
+      form.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (submitBtn.disabled) return;
+
+        const names = Object.keys(validators);
+        names.forEach(function (n) { form.elements[n].dataset.touched = 'true'; });
+        const results = names.map(validateField);
+
+        // If the email's format is fine, verify its domain before accepting it
+        const emailIndex = names.indexOf('email');
+        if (results[emailIndex]) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Checking email…';
+          try {
+            results[emailIndex] = await validateEmailFully();
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = submitLabel();
+          }
+        }
+
+        const firstInvalid = names.find(function (_, i) { return !results[i]; });
+
+        if (firstInvalid) {
+          const count = results.filter(function (ok) { return !ok; }).length;
+          statusEl.textContent = 'Please fix ' + count + ' field' + (count > 1 ? 's' : '') + ' above.';
+          confirmation.hidden = true;
+          form.elements[firstInvalid].focus();
+          return;
+        }
+
+        statusEl.textContent = '';
+
+        const guests = Number(form.guests.value);
+        const dietary = form.dietary.value.trim();
+
+        details.replaceChildren();
+        addRow('Name', form.fullName.value.trim());
+        addRow('Email', form.email.value.trim());
+        addRow('Event date', formatDate(form.eventDate.value));
+        addRow('Guests', guests + (guests === 1 ? ' guest' : ' guests'));
+        addRow('Dietary', dietary || 'None specified');
+
+        const record = {
+          name: form.fullName.value.trim(),
+          email: form.email.value.trim(),
+          date: form.eventDate.value,
+          guests: guests,
+          dietary: dietary
+        };
+        const entries = loadRegistrations();
+        const index = editingId
+          ? entries.findIndex(function (e) { return e.id === editingId; })
+          : -1;
+        const isUpdate = index !== -1;
+
+        if (isUpdate) {
+          // Keep id and createdAt, overwrite the edited fields
+          entries[index] = Object.assign({}, entries[index], record, { updatedAt: Date.now() });
+        } else {
+          entries.push(Object.assign({ id: makeId(), createdAt: Date.now() }, record));
+        }
+        const saved = saveRegistrations(entries);
+
+        confirmTitle.textContent = isUpdate ? 'Registration updated!' : "You're registered!";
+        confirmLead.textContent = isUpdate
+          ? 'Here are the updated details.'
+          : "Here's a summary of your registration.";
+
+        if (editingId) exitEditMode(); // also re-renders the list
+        else renderRegistrations();
+
+        if (!saved) {
+          statusEl.textContent = 'Registered, but this browser could not save it for later.';
+        }
+
+        confirmation.hidden = false;
+        // Restart the entrance animation on repeat submissions
+        confirmation.style.animation = 'none';
+        void confirmation.offsetWidth;
+        confirmation.style.animation = '';
+        confirmation.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    })();
+  </script>
+</body>
+</html>
